@@ -7,11 +7,16 @@ body {
     flex-direction: column;
     background: linear-gradient(135deg, #d4fc79 5%, #96e6a1 55%, #84fab0 100%);
     min-height: 100vh;
-    background-image: url('casey-horner-o0r5xzfkugq-unsplash.jpg');
+
+    background-image:
+        linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.4)),
+        url('casey-horner-o0r5xzfkugq-unsplash.jpg');
+
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
     background-attachment: fixed;
+
 }
 
 header {
@@ -33,7 +38,7 @@ main {
     flex: 1;
     display: flex;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: center;
     gap: 28px;
     padding: 8px 0;
 }

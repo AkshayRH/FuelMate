@@ -1,10 +1,10 @@
-/* ============================================================
+/* /* ============================================================
    dashboard.css – Right-side glass dashboard & map space
    ============================================================ */
 
 .dashboard {
     flex: 1;
-    max-width: 950px;
+    max-width: auto;
     min-height: 450px;
     box-sizing: border-box;
     padding: 53px 56px 52px 36px;

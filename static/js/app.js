@@ -85,8 +85,8 @@ calculateBtn.addEventListener("click", function () {
         return;
     }
 
-    if(from==to){ // Avoid same orgin and destination
-        alert("Orgin and destination to be different") 
+    if (from == to) { // Avoid same orgin and destination
+        alert("Orgin and destination to be different")
     }
 
     /* Mileage lookup */

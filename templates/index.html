@@ -4,94 +4,158 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FuelMate-A Travel Dostt</title>
+    <title>FuelMate — Travel & Fuel Planner</title>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="../static/css/style.css">
     <link rel="stylesheet" href="../static/css/dashboard.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 
 <body>
 
-    <header style="text-align: left; margin-left: 20px; margin-top: 20px; color: aliceblue;">
-        <h1>FuelMate Your Travel Dostt </h1>
-        <p>Plan Your Fuel Expenses for your Vehicle</p>
+    <header class="site-header">
+        <div class="header-inner">
+            <a href="#planner" class="brand">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 22V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16" />
+                        <path d="M14 10h2a2 2 0 0 1 2 2v4a2 2 0 0 0 4 0V8l-3-3" />
+                        <path d="M3 22h11" />
+                        <rect x="6" y="8" width="5" height="4" rx="1" />
+                    </svg>
+                </span>
+                <span class="brand-name">FuelMate</span>
+            </a>
+
+            <nav class="site-nav" aria-label="Primary">
+                <a href="#planner">Planner</a>
+                <a href="#dashboard">Summary</a>
+                <a href="#mapContainer">Route Map</a>
+            </nav>
+        </div>
     </header>
 
-    <main>
-        <section>
-            <h2>Plan Your Expenses</h2>
+    <div class="page-shell">
+        <div class="hero-intro">
+            <h1>Go further. Spend smarter.</h1>
+            <p>Estimate fuel expenses, road distance, and driving time for your next trip.</p>
+        </div>
 
-            <label for="distance">Travel distance (km)</label>
-            <input type="number" id="distance" placeholder="Enter distance (Optional after integration)" min="0.1">
-
-            <label for="Origin">Enter Origin</label>
-            <input type="text" id="Origin" placeholder="Enter Origin of your journey">
-
-            <label for="destination">Enter the destination</label>
-            <input type="text" id="destination" placeholder="Enter your destination">
-
-            <label for="fuelprice">Enter Fuel Price</label>
-            <input type="number" id="fuelprice" placeholder="Enter Fuel price (Optional after integration)">
-
-            <label for="vehicleType">Select Vehicle</label>
-
-            <select id="vehicleType">
-                <option value="bike">Bike</option>
-                <option value="car">Car</option>
-            </select>
-
-            <label for="vehicleModel">Select Vehicle Model</label>
-            <select id="vehicleModel">
-                <option value="">Choose your vehicle</option>
-            </select>
-
-            <button id="calculateBtn">Calculate Fuel</button>
-            <button type="button" id="resetBtn">Reset</button>
-            <p id="result"></p>
-
-        </section>
-
-        <aside class="dashboard" id="dashboard">
-            <div class="dashboard-header">
-                <h2>Trip Summary</h2>
-                <p class="dashboard-route" id="dashRoute">Enter trip details to calculate</p>
-            </div>
-
-            <div class="dashboard-stats">
-                <div class="stat-card">
-                    <span class="stat-label">Estimated Cost</span>
-                    <span class="stat-value" id="dashCost">—</span>
-                    <span class="stat-sub" id="dashCostPerKm">Cost per km</span>
+        <main class="layout">
+            <section class="planner-card" id="planner">
+                <div class="card-heading">
+                    <h2>Route Architect</h2>
+                    <span class="card-badge">Live Route</span>
                 </div>
 
-                <div class="stat-card">
-                    <span class="stat-label">Fuel Required</span>
-                    <span class="stat-value" id="dashFuel">—</span>
-                    <span class="stat-sub" id="dashFuelRate">Fuel rate</span>
+                <div class="field-group">
+                    <label for="Origin">Origin</label>
+                    <input type="text" id="Origin" placeholder="e.g. Bengaluru">
                 </div>
 
-                <div class="stat-card">
-                    <span class="stat-label">Distance</span>
-                    <span class="stat-value" id="dashDistance">—</span>
-                    <span class="stat-sub">Total trip distance</span>
+                <div class="field-group">
+                    <label for="destination">Destination</label>
+                    <input type="text" id="destination" placeholder="e.g. Mysuru">
                 </div>
 
-                <div class="stat-card">
-                    <span class="stat-label">Vehicle</span>
-                    <span class="stat-value" id="dashVehicle">—</span>
-                    <span class="stat-sub" id="dashMileage">Mileage</span>
+                <div class="field-group">
+                    <label for="fuelprice">Fuel Price (₹ / L)</label>
+                    <input type="number" id="fuelprice" placeholder="Default: 110 (or enter price)" min="1" step="0.01">
                 </div>
-            </div>
 
-            <div class="map-container" id="mapContainer">
-                <p class="map-title">Route Map</p>
-                <p class="map-subtitle">Map integration will appear here</p>
-            </div>
-        </aside>
-    </main>
+                <div class="field-row">
+                    <div class="field-group">
+                        <label for="vehicleType">Vehicle Type</label>
+                        <select id="vehicleType">
+                            <option value="bike">Bike</option>
+                            <option value="car">Car</option>
+                            <option value="suv">SUV</option>
+                        </select>
+                    </div>
 
+                    <div class="field-group">
+                        <label for="vehicleModel">Vehicle Model</label>
+                        <select id="vehicleModel">
+                            <option value="">Choose your vehicle</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="action-group">
+                    <button id="calculateBtn" type="button">Calculate Fuel</button>
+                    <button type="button" id="resetBtn">Reset</button>
+                </div>
+
+                <p id="result" class="sr-only" aria-live="polite"></p>
+            </section>
+
+            <aside class="dashboard" id="dashboard">
+                <div class="summary-panel">
+                    <div class="dashboard-header">
+                        <div>
+                            <span class="eyebrow">Cost Summary</span>
+                            <h2>Trip Overview</h2>
+                        </div>
+                        <p class="dashboard-route" id="dashRoute">Enter trip details to calculate</p>
+                    </div>
+
+                    <div class="country-warning" id="countryWarning" role="alert" hidden>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path
+                                d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                            <line x1="12" y1="9" x2="12" y2="13" />
+                            <line x1="12" y1="17" x2="12.01" y2="17" />
+                        </svg>
+                        <span id="countryWarningText">Traveling to a different Country may not be Permitted by Personal
+                            Vehicle
+                            but Stats are shown.</span>
+                    </div>
+
+                    <div class="dashboard-stats">
+                        <div class="stat-card stat-card--primary">
+                            <span class="stat-label">Estimated Fuel Cost</span>
+                            <span class="stat-value" id="dashCost">—</span>
+                            <span class="stat-sub" id="dashCostPerKm">Cost per km</span>
+                        </div>
+
+                        <div class="stat-card">
+                            <span class="stat-label">Fuel Needed</span>
+                            <span class="stat-value" id="dashFuel">—</span>
+                            <span class="stat-sub" id="dashFuelRate">Fuel rate</span>
+                        </div>
+
+                        <div class="stat-card">
+                            <span class="stat-label">Driving Time</span>
+                            <span class="stat-value" id="dashDuration">—</span>
+                            <span class="stat-sub" id="dashDistance">Distance: —</span>
+                        </div>
+
+                        <div class="stat-card">
+                            <span class="stat-label">Vehicle</span>
+                            <span class="stat-value" id="dashVehicle">—</span>
+                            <span class="stat-sub" id="dashMileage">Mileage</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="map-container" id="mapContainer">
+                    <div id="osmMap"></div>
+                    <span class="map-status" id="mapStatus">Enter origin &amp; destination to view route</span>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="../static/js/app.js"></script>
     <script src="../static/js/dashboard.js"></script>
+    <script src="../static/js/map.js"></script>
     <script src="../static/js/storage.js"></script>
 
 </body>

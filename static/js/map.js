@@ -23,6 +23,13 @@
 
     const routeLayer = L.layerGroup().addTo(map);
     const pickLayer = L.layerGroup().addTo(map);
+
+    requestAnimationFrame(function () {
+        map.invalidateSize();
+    });
+    window.addEventListener("resize", function () {
+        map.invalidateSize();
+    });
     let pickMode = null; // "origin" | "destination" | null
     let pickedOriginMarker = null;
     let pickedDestMarker = null;
@@ -103,6 +110,15 @@
             targetInput.dataset.lon = String(lon);
         }
         setStatus(label + " set: " + resolvedName);
+
+        const hasOrigin = originInput && originInput.value.trim() !== "";
+        const hasDest = destInput && destInput.value.trim() !== "";
+        if (hasOrigin && hasDest) {
+            const calcBtn = document.getElementById("calculateBtn");
+            if (calcBtn) {
+                calcBtn.click();
+            }
+        }
     });
 
     function setStatus(text) {

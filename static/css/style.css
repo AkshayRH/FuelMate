@@ -129,6 +129,41 @@ main.layout {
     align-items: start;
 }
 
+@media (min-width: 861px) {
+    html,
+    body {
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    body {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .site-header {
+        flex-shrink: 0;
+    }
+
+    .page-shell {
+        flex: 1 1 0%;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .hero-intro {
+        flex-shrink: 0;
+    }
+
+    main.layout {
+        flex: 1 1 0%;
+        min-height: 0;
+        align-items: stretch;
+    }
+}
+
 /* Trip Planner Input Card */
 section.planner-card {
     background: var(--surface);

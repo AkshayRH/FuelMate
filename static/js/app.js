@@ -56,12 +56,69 @@ function populateModels(type) {
     });
 }
 
+const DEFAULT_FUEL_PRICE = 110;
+let lastTrip = null;
+
+function emitFuelCalculation(trip, type, modelName, fuel) {
+    const models = vehicles[type] || [];
+    const selectedModel = models.find(m => m.name === modelName);
+    const mileage = selectedModel ? selectedModel.mileage : null;
+
+    const fuelNeeded = mileage ? (trip.km / mileage).toFixed(2) : "N/A";
+    const totalCost = mileage ? ((trip.km / mileage) * fuel).toFixed(2) : "N/A";
+
+    document.dispatchEvent(new CustomEvent("fuelCalculated", {
+        detail: {
+            from: trip.from,
+            to: trip.to,
+            km: trip.km,
+            fuel: fuel,
+            type: type,
+            modelName: modelName,
+            mileage: mileage,
+            fuelNeeded: fuelNeeded,
+            totalCost: totalCost,
+            durationMin: trip.durationMin,
+            routeData: trip.routeData
+        }
+    }));
+}
+
 if (vehicleType) {
     populateModels(vehicleType.value);
     vehicleType.addEventListener("change", function () {
         populateModels(vehicleType.value);
+        if (lastTrip && vehicleModel && vehicleModel.options.length > 1) {
+            vehicleModel.selectedIndex = 1;
+            const fuel = Number(fuelprice.value) > 0 ? Number(fuelprice.value) : DEFAULT_FUEL_PRICE;
+            emitFuelCalculation(lastTrip, vehicleType.value, vehicleModel.value, fuel);
+        }
     });
 }
+
+if (vehicleModel) {
+    vehicleModel.addEventListener("change", function () {
+        if (!lastTrip || !vehicleModel.value) return;
+        const fuel = Number(fuelprice.value) > 0 ? Number(fuelprice.value) : DEFAULT_FUEL_PRICE;
+        emitFuelCalculation(lastTrip, vehicleType.value, vehicleModel.value, fuel);
+    });
+}
+
+document.addEventListener("fuelCalculated", function (event) {
+    const d = event.detail;
+    if (!d || !d.km) return;
+    lastTrip = {
+        from: d.from,
+        to: d.to,
+        km: d.km,
+        durationMin: d.durationMin !== undefined ? d.durationMin : null,
+        routeData: d.routeData || null
+    };
+});
+
+document.addEventListener("fuelReset", function () {
+    lastTrip = null;
+});
 
 /* Calculate on button click */
 calculateBtn.addEventListener("click", async function () {
@@ -105,8 +162,16 @@ calculateBtn.addEventListener("click", async function () {
     try {
         calculateBtn.disabled = true;
         calculateBtn.textContent = "Calculating...";
-        const url = "/api/route?origin=" + encodeURIComponent(from) +
+        let url = "/api/route?origin=" + encodeURIComponent(from) +
             "&destination=" + encodeURIComponent(to);
+        if (origin.dataset.lat && origin.dataset.lon) {
+            url += "&origin_lat=" + encodeURIComponent(origin.dataset.lat) +
+                "&origin_lon=" + encodeURIComponent(origin.dataset.lon);
+        }
+        if (destination.dataset.lat && destination.dataset.lon) {
+            url += "&dest_lat=" + encodeURIComponent(destination.dataset.lat) +
+                "&dest_lon=" + encodeURIComponent(destination.dataset.lon);
+        }
         const response = await fetch(url);
         const data = await response.json();
         if (!response.ok || !data.distance_km) {
@@ -116,9 +181,6 @@ calculateBtn.addEventListener("click", async function () {
         routeData = data;
         km = Number(data.distance_km);
         var durationMin = data.duration_min !== undefined ? data.duration_min : null;
-        var differentCountry = Boolean(data.different_country);
-        var originCountry = data.origin ? data.origin.country : "";
-        var destCountry = data.destination ? data.destination.country : "";
     } catch (err) {
         alert("Map API unavailable. Make sure the Flask server is running.");
         return;
@@ -127,28 +189,13 @@ calculateBtn.addEventListener("click", async function () {
         calculateBtn.textContent = "Calculate Fuel";
     }
 
-    /* Mileage lookup */
-    const models = vehicles[type] || [];
-    const selectedModel = models.find(m => m.name === modelName);
-    const mileage = selectedModel ? selectedModel.mileage : null;
+    lastTrip = {
+        from: from,
+        to: to,
+        km: km,
+        durationMin: durationMin,
+        routeData: routeData
+    };
 
-    /* Calculations */
-    const fuelNeeded = mileage ? (km / mileage).toFixed(2) : "N/A";
-    const totalCost = mileage ? ((km / mileage) * fuel).toFixed(2) : "N/A";
-
-    /* Populate result text (kept for compat) */
-    // result.textContent =
-    //     "From " + from + " → " + to +
-    //     " | " + km + " km | " + modelName +
-    //     (mileage ? " (" + mileage + " km/l)" : "") +
-    //     " | Fuel: " + (fuelNeeded !== "N/A" ? fuelNeeded + " L" : "N/A") +
-    //     " | Cost: " + (totalCost !== "N/A" ? "₹" + totalCost : "N/A");
-
-    /* Fire custom event so dashboard.js can update summary cards */
-    document.dispatchEvent(new CustomEvent("fuelCalculated", {
-        detail: {
-            from, to, km, fuel, type, modelName, mileage, fuelNeeded, totalCost,
-            durationMin, differentCountry, originCountry, destCountry, routeData
-        }
-    }));
+    emitFuelCalculation(lastTrip, type, modelName, fuel);
 });

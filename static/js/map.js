@@ -5,12 +5,16 @@
 (function () {
     const mapEl = document.getElementById("osmMap");
     const statusEl = document.getElementById("mapStatus");
+    const pickOriginBtn = document.getElementById("pickOriginBtn");
+    const pickDestBtn = document.getElementById("pickDestBtn");
+    const originInput = document.getElementById("Origin");
+    const destInput = document.getElementById("destination");
     if (!mapEl || typeof L === "undefined") return;
 
     const DEFAULT_CENTER = [20.5937, 78.9629];
     const DEFAULT_ZOOM = 4;
 
-    const map = L.map(mapEl, { zoomControl: true }).setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+    const map = L.map(mapEl, { zoomControl: true, attributionControl: false }).setView(DEFAULT_CENTER, DEFAULT_ZOOM);
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: "&copy; OpenStreetMap contributors",
@@ -18,6 +22,88 @@
     }).addTo(map);
 
     const routeLayer = L.layerGroup().addTo(map);
+    const pickLayer = L.layerGroup().addTo(map);
+    let pickMode = null; // "origin" | "destination" | null
+    let pickedOriginMarker = null;
+    let pickedDestMarker = null;
+
+    function setPickMode(mode) {
+        pickMode = pickMode === mode ? null : mode;
+        mapEl.classList.toggle("map-picking", Boolean(pickMode));
+        if (pickOriginBtn) pickOriginBtn.classList.toggle("map-pick-btn--active", pickMode === "origin");
+        if (pickDestBtn) pickDestBtn.classList.toggle("map-pick-btn--active", pickMode === "destination");
+
+        if (pickMode === "origin") {
+            setStatus("Click on the map to set Origin");
+        } else if (pickMode === "destination") {
+            setStatus("Click on the map to set Destination");
+        }
+    }
+
+    if (pickOriginBtn) {
+        pickOriginBtn.addEventListener("click", function () {
+            setPickMode("origin");
+        });
+    }
+    if (pickDestBtn) {
+        pickDestBtn.addEventListener("click", function () {
+            setPickMode("destination");
+        });
+    }
+
+    if (originInput) {
+        originInput.addEventListener("input", function () {
+            delete originInput.dataset.lat;
+            delete originInput.dataset.lon;
+        });
+    }
+    if (destInput) {
+        destInput.addEventListener("input", function () {
+            delete destInput.dataset.lat;
+            delete destInput.dataset.lon;
+        });
+    }
+
+    map.on("click", async function (e) {
+        if (!pickMode) return;
+        const activeMode = pickMode;
+        const lat = e.latlng.lat;
+        const lon = e.latlng.lng;
+        setPickMode(null);
+
+        const targetInput = activeMode === "origin" ? originInput : destInput;
+        const label = activeMode === "origin" ? "Origin" : "Destination";
+
+        if (activeMode === "origin") {
+            if (pickedOriginMarker) pickLayer.removeLayer(pickedOriginMarker);
+            pickedOriginMarker = L.marker([lat, lon]).addTo(pickLayer).bindPopup("Origin (selected)");
+        } else {
+            if (pickedDestMarker) pickLayer.removeLayer(pickedDestMarker);
+            pickedDestMarker = L.marker([lat, lon]).addTo(pickLayer).bindPopup("Destination (selected)");
+        }
+
+        setStatus("Resolving " + label.toLowerCase() + "...");
+        let resolvedName = lat.toFixed(4) + ", " + lon.toFixed(4);
+        try {
+            const resp = await fetch("/api/reverse?lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lon));
+            const data = await resp.json();
+            if (resp.ok && data.name) {
+                resolvedName = data.name;
+            }
+        } catch (err) {
+            /* Keep coordinate fallback */
+        }
+
+        if (targetInput) {
+            targetInput.value = resolvedName;
+            targetInput.dataset.lat = String(lat);
+            targetInput.dataset.lon = String(lon);
+            targetInput.dispatchEvent(new Event("input"));
+            targetInput.dataset.lat = String(lat);
+            targetInput.dataset.lon = String(lon);
+        }
+        setStatus(label + " set: " + resolvedName);
+    });
 
     function setStatus(text) {
         if (statusEl) {
@@ -27,6 +113,9 @@
 
     function renderRoute(from, to, data) {
         routeLayer.clearLayers();
+        pickLayer.clearLayers();
+        pickedOriginMarker = null;
+        pickedDestMarker = null;
 
         const originLatLng = [data.origin.lat, data.origin.lon];
         const destLatLng = [data.destination.lat, data.destination.lon];
@@ -82,7 +171,19 @@
     });
 
     document.addEventListener("fuelReset", function () {
+        setPickMode(null);
         routeLayer.clearLayers();
+        pickLayer.clearLayers();
+        pickedOriginMarker = null;
+        pickedDestMarker = null;
+        if (originInput) {
+            delete originInput.dataset.lat;
+            delete originInput.dataset.lon;
+        }
+        if (destInput) {
+            delete destInput.dataset.lat;
+            delete destInput.dataset.lon;
+        }
         map.setView(DEFAULT_CENTER, DEFAULT_ZOOM);
         setStatus("Enter origin & destination to view route");
     });

@@ -47,22 +47,70 @@ def home():
     return render_template("index.html")
 
 
+@app.route("/api/reverse")
+def reverse_geocode():
+    lat = request.args.get("lat", "").strip()
+    lon = request.args.get("lon", "").strip()
+    if not lat or not lon:
+        return jsonify({"error": "lat and lon are required."}), 400
+
+    try:
+        resp = requests.get(
+            "https://nominatim.openstreetmap.org/reverse",
+            params={"lat": lat, "lon": lon, "format": "json", "addressdetails": 1},
+            headers=HEADERS,
+            timeout=8,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        address = data.get("address", {})
+        place = (
+            address.get("city")
+            or address.get("town")
+            or address.get("village")
+            or address.get("suburb")
+            or address.get("county")
+            or address.get("state")
+        )
+        state = address.get("state", "")
+        if place and state and place != state:
+            label = f"{place}, {state}"
+        else:
+            label = place or data.get("display_name") or f"{float(lat):.4f}, {float(lon):.4f}"
+
+        return jsonify({"name": label, "lat": float(lat), "lon": float(lon)})
+    except requests.RequestException:
+        return jsonify(
+            {"name": f"{float(lat):.4f}, {float(lon):.4f}", "lat": float(lat), "lon": float(lon)}
+        )
+
+
 @app.route("/api/route")
 def get_route():
     origin_q = request.args.get("origin", "").strip()
     dest_q = request.args.get("destination", "").strip()
+    origin_lat = request.args.get("origin_lat", "").strip()
+    origin_lon = request.args.get("origin_lon", "").strip()
+    dest_lat = request.args.get("dest_lat", "").strip()
+    dest_lon = request.args.get("dest_lon", "").strip()
 
-    if not origin_q or not dest_q:
+    if (not origin_q and not (origin_lat and origin_lon)) or (not dest_q and not (dest_lat and dest_lon)):
         return jsonify({"error": "Origin and destination are required."}), 400
 
     try:
-        origin_loc = geocode_place(origin_q)
-        if not origin_loc:
-            return jsonify({"error": f"Could not find location: {origin_q}"}), 404
+        if origin_lat and origin_lon:
+            origin_loc = {"lat": float(origin_lat), "lon": float(origin_lon), "name": origin_q or "Origin"}
+        else:
+            origin_loc = geocode_place(origin_q)
+            if not origin_loc:
+                return jsonify({"error": f"Could not find location: {origin_q}"}), 404
 
-        dest_loc = geocode_place(dest_q)
-        if not dest_loc:
-            return jsonify({"error": f"Could not find location: {dest_q}"}), 404
+        if dest_lat and dest_lon:
+            dest_loc = {"lat": float(dest_lat), "lon": float(dest_lon), "name": dest_q or "Destination"}
+        else:
+            dest_loc = geocode_place(dest_q)
+            if not dest_loc:
+                return jsonify({"error": f"Could not find location: {dest_q}"}), 404
 
         route_coords = [
             [origin_loc["lat"], origin_loc["lon"]],
